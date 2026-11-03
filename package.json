@@ -10,5 +10,6 @@
   "scripts": {
     "start": "wrangler dev",
     "deploy": "wrangler deploy"
-  }
+  },
+  "packageManager": "pnpm@12.16.1"
 }
