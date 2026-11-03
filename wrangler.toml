@@ -6,3 +6,7 @@ compatibility_date = "2023-05-03"
 binding = 'PACK_BUCKET'
 bucket_name = 'resource-pack'
 preview_bucket_name = 'resource-pack-dev'
+
+[observability.logs]
+enabled = true
+invocation_logs = true
