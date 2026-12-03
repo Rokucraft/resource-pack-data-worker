@@ -6,7 +6,7 @@ export default {
   async fetch(
     request: Request,
     env: Env,
-    _ctx: ExecutionContext
+    ctx: ExecutionContext
   ): Promise<Response> {
     switch (request.method) {
       case "GET": {
@@ -17,7 +17,7 @@ export default {
         const latestPack = packs.reduce((max, cur) =>
           cur.uploaded > max.uploaded ? cur : max
         );
-        const sha1 = await calculateSha1(env.PACK_BUCKET, latestPack.key);
+        const sha1 = await calculateSha1(env.PACK_BUCKET, latestPack.key, ctx);
         return Response.json({
           key: latestPack.key,
           sha1: sha1,
@@ -34,7 +34,11 @@ export default {
   },
 };
 
-async function calculateSha1(bucket: R2Bucket, key: string): Promise<string> {
+async function calculateSha1(
+  bucket: R2Bucket,
+  key: string,
+  ctx: ExecutionContext
+): Promise<string> {
   const object = await bucket.get(key);
   if (object == null) {
     return Promise.reject();
@@ -42,10 +46,10 @@ async function calculateSha1(bucket: R2Bucket, key: string): Promise<string> {
   if (object.checksums.sha1) {
     return arrayBufferToHexString(object.checksums.sha1);
   }
-  const sha1 = await crypto.subtle.digest("SHA-1", await object.arrayBuffer());
-  bucket.put(key, object.body, {
-    sha1,
-  });
+  const pack = await object.arrayBuffer();
+  const sha1 = await crypto.subtle.digest("SHA-1", pack);
+  // Store the pack with its SHA-1 so later requests don't hash it again.
+  ctx.waitUntil(bucket.put(key, pack, { sha1 }));
   return arrayBufferToHexString(sha1);
 }
 
